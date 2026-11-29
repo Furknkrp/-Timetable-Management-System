@@ -16,9 +16,22 @@ public class Instructor {
 
     public boolean isAvailable(TimeSlot slot) {
         for (TimeSlot unavailable : unavailableSlots) {
-            if (unavailable.equals(slot)) {
+            if (unavailable.overlapsWith(slot)) {
                 return false;
             }
+        }
+        return true;
+    }
+
+    public boolean prefers(TimeSlot slot) {
+        if (preferredSlots == null || preferredSlots.isEmpty() || preferredSlots.equalsIgnoreCase("NONE")) {
+            return true;
+        }
+        if (preferredSlots.equalsIgnoreCase("MORNING")) {
+            return slot.getEndHour() <= 12;
+        }
+        if (preferredSlots.equalsIgnoreCase("AFTERNOON")) {
+            return slot.getStartHour() >= 13;
         }
         return true;
     }

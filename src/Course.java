@@ -6,6 +6,7 @@ public class Course {
     private String title;
     private int year;
     private String instructorId;
+    private Instructor instructor;
     private int theoryHours;
     private int labHours;
     private int students;
@@ -20,9 +21,24 @@ public class Course {
         this.labHours = labHours;
         this.students = students;
         this.sessions = new ArrayList<>();
+        createSessions();
+    }
+
+    public void createSessions() {
+        sessions.clear();
+        if (theoryHours > 0) {
+            sessions.add(new Session(this, 'T', theoryHours));
+        }
+        if (labHours > 0) {
+            sessions.add(new Session(this, 'L', labHours));
+        }
     }
 
     public String getCode() {
+        return code;
+    }
+
+    public String getCourseCode() {
         return code;
     }
 
@@ -34,8 +50,20 @@ public class Course {
         return year;
     }
 
+    public int getYearGroup() {
+        return year;
+    }
+
     public String getInstructorId() {
         return instructorId;
+    }
+
+    public Instructor getInstructor() {
+        return instructor;
+    }
+
+    public void setInstructor(Instructor instructor) {
+        this.instructor = instructor;
     }
 
     public int getTheoryHours() {
@@ -47,6 +75,10 @@ public class Course {
     }
 
     public int getStudents() {
+        return students;
+    }
+
+    public int getStudentCount() {
         return students;
     }
 

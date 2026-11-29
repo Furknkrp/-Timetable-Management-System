@@ -1,12 +1,17 @@
+import java.util.ArrayList;
+import java.util.List;
+
 public class Room {
     private String id;
     private String type;
     private int capacity;
+    private List<TimeSlot> unavailableSlots;
 
     public Room(String id, String type, int capacity) {
         this.id = id;
         this.type = type;
         this.capacity = capacity;
+        this.unavailableSlots = new ArrayList<>();
     }
 
     public boolean isSuitableFor(Session session) {
@@ -22,6 +27,27 @@ public class Room {
         }
 
         return true;
+    }
+
+    public boolean canHost(Session session) {
+        return isSuitableFor(session);
+    }
+
+    public boolean isAvailable(TimeSlot slot) {
+        for (TimeSlot unavailable : unavailableSlots) {
+            if (unavailable.overlapsWith(slot)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public void addUnavailableSlot(TimeSlot slot) {
+        this.unavailableSlots.add(slot);
+    }
+
+    public List<TimeSlot> getUnavailableSlots() {
+        return unavailableSlots;
     }
 
     public String getId() {

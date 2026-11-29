@@ -4,6 +4,8 @@ public class Session {
     private int hours;
     private TimeSlot assignedSlot;
     private Room assignedRoom;
+    private String problemType;
+    private String unscheduledReason;
 
     public Session(Course course, char type, int hours) {
         this.course = course;
@@ -11,14 +13,32 @@ public class Session {
         this.hours = hours;
         this.assignedSlot = null;
         this.assignedRoom = null;
+        this.problemType = null;
+        this.unscheduledReason = null;
     }
 
     public String getName() {
         return course.getCode() + "-" + type;
     }
 
+    public String getSessionId() {
+        return getName();
+    }
+
     public boolean isScheduled() {
         return assignedSlot != null && assignedRoom != null;
+    }
+
+    public void assign(TimeSlot slot, Room room) {
+        this.assignedSlot = slot;
+        this.assignedRoom = room;
+        this.problemType = null;
+        this.unscheduledReason = null;
+    }
+
+    public void unassign() {
+        this.assignedSlot = null;
+        this.assignedRoom = null;
     }
 
     public Course getCourse() {
@@ -47,5 +67,21 @@ public class Session {
 
     public void setAssignedRoom(Room assignedRoom) {
         this.assignedRoom = assignedRoom;
+    }
+
+    public String getProblemType() {
+        return problemType;
+    }
+
+    public void setProblemType(String problemType) {
+        this.problemType = problemType;
+    }
+
+    public String getUnscheduledReason() {
+        return unscheduledReason;
+    }
+
+    public void setUnscheduledReason(String unscheduledReason) {
+        this.unscheduledReason = unscheduledReason;
     }
 }

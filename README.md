@@ -1,27 +1,70 @@
-# seng271-team21-timetable
-# Department Course Timetable Management System
-*SENG 271 — Team 03*
+﻿# Department Course Timetable Management System
 
-A Java-based course scheduling system developed for the Software Engineering Department to automatically generate weekly timetables while detecting and managing constraints.
+Java console application that reads course, instructor, room and constraint files and generates weekly timetables for year groups 1-4.
 
----
+## Team
+| Name | GitHub |
+| --- | --- |
+| Bugrahan KOCASLAN | @admbugraa |
+| Furkan KORPE | @Furknkrp |
 
-## Team Members
-| Role | Name | GitHub Username |
-| :--- | :--- | :--- |
-| Member A | Furkan Körpe | Furkn_krp |
-| Member B | Buğrahan Koçaslan | admbugraa |
+## Requirements
+- Java 25 or later
+- External libraries: none
 
----
+## How to Compile and Run
+From the repository root:
 
-## Project Structure
-* src/ — Java source code
-* data/ — Input files (courses.csv, rooms.csv, etc.)
-* output/ — Generated schedules and classroom request drafts
-* docs/ — SRS, SDD, team agreement, and test reports
+    javac -d out src/*.java
+    java -cp out Main
 
----
+In IntelliJ IDEA: open the folder, mark `src` as Sources Root, select JDK 25 and run `Main`.
 
+## Input Files
+| File | Format | Content |
+| --- | --- | --- |
+| data/courses.csv | CSV | Courses and curriculum |
+| data/instructors.txt | TXT | Instructor availability |
+| data/rooms.csv | CSV | Rooms and laboratories |
+| data/constraints.txt | TXT | Special scheduling requests |
 
-### Prerequisites
-* Java JDK 25
+The file formats are described in Section 5 of the SRS.
+
+## Using the Application
+| Menu option | What it does |
+| --- | --- |
+| 1 | Load input data from data/ |
+| 2 | Generate timetable automatically (Code v3) |
+| 3 | View timetable by year group (Code v4) |
+| 4 | View all scheduled sessions (Code v4) |
+| 5 | View unscheduled sessions and warnings (Code v4) |
+| 6 | Modify / remove an assignment (Code v5) |
+| 7 | Generate classroom request email (Code v6) |
+| 8 | Save timetable to file (Code v6) |
+| 0 | Exit |
+
+## Outputs
+Generated files are saved in `output/`: timetables, unscheduled sessions report, classroom request emails.
+
+## Repository Structure
+    docs/requirements/   SRS versions
+    docs/design/         SDD versions and diagram source files
+    docs/testing/        Test results
+    docs/checkpoints/    Checkpoint reports
+    data/                Input files
+    src/                 Java source code
+    output/              Generated timetables and emails
+
+## Versions
+| Version | Tag | Date | Summary |
+| --- | --- | --- | --- |
+| Code v1 | code-v1 | 10.11.2026 | Project skeleton and main menu |
+| Code v2 | code-v2 | 29.11.2026 | Input file reading and validation |
+
+## Known Limitations
+- The First-Fit algorithm does not backtrack or swap already scheduled courses.
+
+## Documents
+- SRS: docs/requirements/
+- SDD: docs/design/
+- Checkpoint 1: docs/checkpoints/
