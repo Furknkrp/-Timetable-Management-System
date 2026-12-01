@@ -34,7 +34,7 @@ The file formats are described in Section 5 of the SRS.
 | Menu option | What it does |
 | --- | --- |
 | 1 | Load input data from data/ |
-| 2 | Generate timetable automatically (Code v3) |
+| 2 | Generate timetable automatically (Screen 3) |
 | 3 | View timetable by year group (Code v4) |
 | 4 | View all scheduled sessions (Code v4) |
 | 5 | View unscheduled sessions and warnings (Code v4) |

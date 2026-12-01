@@ -21,7 +21,7 @@ public class Main {
 
             switch (choice) {
                 case 1 -> scheduler.loadAllData();
-                case 2 -> System.out.println("Generate timetable automatically: not implemented yet.");
+                case 2 -> scheduler.generateTimetable();
                 case 3 -> System.out.println("View timetable by year group: not implemented yet.");
                 case 4 -> System.out.println("View all scheduled sessions: not implemented yet.");
                 case 5 -> System.out.println("View unscheduled sessions and warnings: not implemented yet.");

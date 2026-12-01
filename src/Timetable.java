@@ -13,7 +13,9 @@ public class Timetable {
     }
 
     public void assign(Session session, TimeSlot slot, Room room) {
-        session.assign(slot, room);
+        TimeSlot blockSlot = new TimeSlot(slot.getDay(), slot.getStartHour(), slot.getStartHour() + session.getHours());
+        session.assign(blockSlot, room);
+        unscheduledSessions.remove(session);
         if (!scheduledSessions.contains(session)) {
             scheduledSessions.add(session);
         }
@@ -26,11 +28,28 @@ public class Timetable {
     }
 
     public void addUnscheduled(Session session, String problemType, String reason) {
+        session.unassign();
         session.setProblemType(problemType);
         session.setUnscheduledReason(reason);
+        scheduledSessions.remove(session);
         if (!unscheduledSessions.contains(session)) {
             unscheduledSessions.add(session);
         }
+    }
+
+    public void clear() {
+        for (Session s : scheduledSessions) {
+            s.unassign();
+            s.setProblemType(null);
+            s.setUnscheduledReason(null);
+        }
+        for (Session s : unscheduledSessions) {
+            s.unassign();
+            s.setProblemType(null);
+            s.setUnscheduledReason(null);
+        }
+        scheduledSessions.clear();
+        unscheduledSessions.clear();
     }
 
     public void addWarning(String warning) {
@@ -43,6 +62,9 @@ public class Timetable {
     }
 
     public boolean isRoomFree(Room room, TimeSlot slot, int hours) {
+        if (room == null || slot == null) {
+            return false;
+        }
         TimeSlot candidate = new TimeSlot(slot.getDay(), slot.getStartHour(), slot.getStartHour() + hours);
         for (Session s : scheduledSessions) {
             if (s.getAssignedRoom() != null && s.getAssignedRoom().getId().equalsIgnoreCase(room.getId())) {
@@ -59,6 +81,9 @@ public class Timetable {
     }
 
     public boolean isInstructorFree(Instructor instructor, TimeSlot slot, int hours) {
+        if (instructor == null || slot == null) {
+            return true;
+        }
         TimeSlot candidate = new TimeSlot(slot.getDay(), slot.getStartHour(), slot.getStartHour() + hours);
         for (Session s : scheduledSessions) {
             if (s.getCourse().getInstructorId().equalsIgnoreCase(instructor.getId())) {

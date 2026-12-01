@@ -30,6 +30,8 @@ out/
 .kotlin
 .idea/workspace.xml
 .idea/shelf/
+.idea/
+*.iml
 
 ### Eclipse ###
 .apt_generated
