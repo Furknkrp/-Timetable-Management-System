@@ -35,9 +35,9 @@ The file formats are described in Section 5 of the SRS.
 | --- | --- |
 | 1 | Load input data from data/ |
 | 2 | Generate timetable automatically (Screen 3) |
-| 3 | View timetable by year group (Code v4) |
-| 4 | View all scheduled sessions (Code v4) |
-| 5 | View unscheduled sessions and warnings (Code v4) |
+| 3 | View timetable by year group |
+| 4 | View all scheduled sessions |
+| 5 | View unscheduled sessions and warnings |
 | 6 | Modify / remove an assignment (Code v5) |
 | 7 | Generate classroom request email (Code v6) |
 | 8 | Save timetable to file (Code v6) |
@@ -61,6 +61,7 @@ Generated files are saved in `output/`: timetables, unscheduled sessions report,
 | Code v1 | code-v1 | 10.11.2026 | Project skeleton and main menu |
 | Code v2 | code-v2 | 29.11.2026 | Input file reading and validation |
 | Code v3 | code-v3 | 01.12.2026 | Automatic scheduling algorithm and hard constraints |
+| Code v4 | code-v4 | 02.12.2026 | Weekly timetable grid, unscheduled report and soft constraints |
 
 ## Known Limitations
 - The First-Fit algorithm does not backtrack or swap already scheduled courses.
