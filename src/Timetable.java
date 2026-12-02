@@ -2,6 +2,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Timetable {
+    private static final String[] DAYS = {"Mon", "Tue", "Wed", "Thu", "Fri"};
+    private static final String[] DAY_NAMES = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday"};
+    private static final int FIRST_HOUR = 9;
+    private static final int LAST_HOUR = 17;
+
     private List<Session> scheduledSessions;
     private List<Session> unscheduledSessions;
     private List<String> dataWarnings;
@@ -123,6 +128,90 @@ public class Timetable {
             }
         }
         return true;
+    }
+
+    public void printYearGroupTimetable(int year) {
+        String border = "+-------------+" + "----------------+".repeat(DAYS.length);
+
+        System.out.println("=== WEEKLY TIMETABLE - YEAR " + year + " ===");
+        System.out.println(border);
+        StringBuilder header = new StringBuilder(String.format("| %-11s |", "Time"));
+        for (String name : DAY_NAMES) {
+            header.append(String.format(" %-14s |", name));
+        }
+        System.out.println(header);
+        System.out.println(border);
+
+        for (int hour = FIRST_HOUR; hour < LAST_HOUR; hour++) {
+            StringBuilder row = new StringBuilder(String.format("| %02d:00-%02d:00 |", hour, hour + 1));
+            for (String day : DAYS) {
+                Session s = findSessionAt(year, day, hour);
+                String cell = s == null ? "" : s.getName() + " " + s.getAssignedRoom().getId();
+                row.append(String.format(" %-14s |", cell));
+            }
+            System.out.println(row);
+        }
+        System.out.println(border);
+        System.out.println("T = Theory, L = Laboratory");
+        System.out.println();
+
+        List<Session> yearSessions = new ArrayList<>();
+        for (Session s : scheduledSessions) {
+            if (s.getCourse().getYear() == year) {
+                yearSessions.add(s);
+            }
+        }
+        yearSessions.sort((a, b) -> {
+            int byDay = Integer.compare(dayIndex(a.getAssignedSlot().getDay()), dayIndex(b.getAssignedSlot().getDay()));
+            if (byDay != 0) {
+                return byDay;
+            }
+            return Integer.compare(a.getAssignedSlot().getStartHour(), b.getAssignedSlot().getStartHour());
+        });
+
+        System.out.println("Session details:");
+        if (yearSessions.isEmpty()) {
+            System.out.println("  No sessions scheduled for Year " + year + ".");
+        }
+        for (Session s : yearSessions) {
+            Course c = s.getCourse();
+            String instructorName = c.getInstructor() != null ? c.getInstructor().getName() : c.getInstructorId();
+            System.out.println(String.format("  %-10s %-38s %-11s %-16s %s",
+                    s.getName(), c.getTitle(), instructorName, s.getAssignedSlot(), s.getAssignedRoom().getId()));
+        }
+
+        List<String> notPlaced = new ArrayList<>();
+        for (Session s : unscheduledSessions) {
+            if (s.getCourse().getYear() == year) {
+                notPlaced.add(s.getName() + " (" + s.getHours() + " h)");
+            }
+        }
+        if (!notPlaced.isEmpty()) {
+            System.out.println();
+            System.out.println("Not scheduled for Year " + year + ": " + String.join(", ", notPlaced) + " -> see option 5");
+        }
+    }
+
+    // session of this year that covers the given hour
+    private Session findSessionAt(int year, String day, int hour) {
+        for (Session s : scheduledSessions) {
+            TimeSlot slot = s.getAssignedSlot();
+            if (s.getCourse().getYear() == year && slot != null
+                    && slot.getDay().equalsIgnoreCase(day)
+                    && slot.getStartHour() <= hour && hour < slot.getEndHour()) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private int dayIndex(String day) {
+        for (int i = 0; i < DAYS.length; i++) {
+            if (DAYS[i].equalsIgnoreCase(day)) {
+                return i;
+            }
+        }
+        return DAYS.length;
     }
 
     public List<Session> getScheduledSessions() {

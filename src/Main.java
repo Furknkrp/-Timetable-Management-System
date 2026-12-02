@@ -22,7 +22,7 @@ public class Main {
             switch (choice) {
                 case 1 -> scheduler.loadAllData();
                 case 2 -> scheduler.generateTimetable();
-                case 3 -> System.out.println("View timetable by year group: not implemented yet.");
+                case 3 -> showYearTimetable(in, scheduler);
                 case 4 -> System.out.println("View all scheduled sessions: not implemented yet.");
                 case 5 -> System.out.println("View unscheduled sessions and warnings: not implemented yet.");
                 case 6 -> System.out.println("Modify / remove an assignment: not implemented yet.");
@@ -32,6 +32,32 @@ public class Main {
                 default -> System.out.println("Unknown option: " + choice);
             }
         }
+    }
+
+    private static void showYearTimetable(Scanner in, Scheduler scheduler) {
+        if (scheduler.getTimetable().getScheduledSessions().isEmpty()
+                && scheduler.getUnscheduledSessions().isEmpty()) {
+            System.out.println("Please generate the timetable first (option 2).");
+            return;
+        }
+
+        System.out.print("Enter year group (1-4): ");
+        if (!in.hasNextLine()) {
+            return;
+        }
+        String input = in.nextLine().trim();
+        int year;
+        try {
+            year = Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid year group \"" + input + "\". Please enter a number between 1 and 4.");
+            return;
+        }
+        if (year < 1 || year > 4) {
+            System.out.println("Year group " + year + " does not exist. Please enter a number between 1 and 4.");
+            return;
+        }
+        scheduler.getTimetable().printYearGroupTimetable(year);
     }
 
     private static void printMenu() {
