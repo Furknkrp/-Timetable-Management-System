@@ -4,12 +4,14 @@ import java.util.List;
 public class Timetable {
     private List<Session> scheduledSessions;
     private List<Session> unscheduledSessions;
-    private List<String> warnings;
+    private List<String> dataWarnings;
+    private List<String> schedulingWarnings;
 
     public Timetable() {
         this.scheduledSessions = new ArrayList<>();
         this.unscheduledSessions = new ArrayList<>();
-        this.warnings = new ArrayList<>();
+        this.dataWarnings = new ArrayList<>();
+        this.schedulingWarnings = new ArrayList<>();
     }
 
     public void assign(Session session, TimeSlot slot, Room room) {
@@ -50,10 +52,18 @@ public class Timetable {
         }
         scheduledSessions.clear();
         unscheduledSessions.clear();
+        // data warnings from DataLoader are kept
+        schedulingWarnings.clear();
     }
 
     public void addWarning(String warning) {
-        warnings.add(warning);
+        dataWarnings.add(warning);
+    }
+
+    public void addSchedulingWarning(String warning) {
+        if (!schedulingWarnings.contains(warning)) {
+            schedulingWarnings.add(warning);
+        }
     }
 
     public void remove(Session session) {
@@ -124,6 +134,16 @@ public class Timetable {
     }
 
     public List<String> getWarnings() {
-        return warnings;
+        List<String> all = new ArrayList<>(dataWarnings);
+        all.addAll(schedulingWarnings);
+        return all;
+    }
+
+    public List<String> getDataWarnings() {
+        return dataWarnings;
+    }
+
+    public List<String> getSchedulingWarnings() {
+        return schedulingWarnings;
     }
 }

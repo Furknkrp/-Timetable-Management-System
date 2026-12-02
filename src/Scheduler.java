@@ -97,6 +97,18 @@ public class Scheduler {
         // Phase 2: remaining sessions (First-Fit)
         scheduleRemainingSessions();
 
+        // soft constraints after all placements
+        System.out.println();
+        System.out.println("Soft Constraint Check...");
+        List<String> softWarnings = evaluateSoftConstraints();
+        if (softWarnings.isEmpty()) {
+            System.out.println("  (No soft constraint warnings.)");
+        } else {
+            for (String w : softWarnings) {
+                System.out.println("  [WARN] " + w.replace("[WARNING] ", ""));
+            }
+        }
+
         int totalSessions = 0;
         for (Course course : courses) {
             totalSessions += course.getSessions().size();
@@ -108,7 +120,8 @@ public class Scheduler {
         System.out.println("--------------------------------------------------");
         System.out.println("SUMMARY Total sessions: " + totalSessions
                 + " | Scheduled: " + scheduledCount
-                + " | Unscheduled: " + unscheduledCount);
+                + " | Unscheduled: " + unscheduledCount
+                + " | Warnings: " + softWarnings.size());
         System.out.println("--------------------------------------------------");
     }
 
@@ -334,6 +347,106 @@ public class Scheduler {
         }
 
         return null;
+    }
+
+    // SC-01 and SC-02 for one placed session
+    public List<String> checkSoftConstraints(Session session, TimeSlot slot) {
+        List<String> result = new ArrayList<>();
+        if (session == null || slot == null) {
+            return result;
+        }
+        Course course = session.getCourse();
+
+        // SC-01: theory before laboratory (checked from the lab session)
+        if (session.getType() == 'L' && !hasLabFirstRequest(course.getCode())) {
+            for (Session other : course.getSessions()) {
+                if (other.getType() == 'T' && other.isScheduled()) {
+                    TimeSlot theorySlot = other.getAssignedSlot();
+                    int labDay = dayIndex(slot.getDay());
+                    int theoryDay = dayIndex(theorySlot.getDay());
+                    boolean labFirst = labDay < theoryDay
+                            || (labDay == theoryDay && slot.getStartHour() < theorySlot.getStartHour());
+                    if (labFirst) {
+                        result.add("[WARNING] SC-01: " + course.getCode() + "-L (" + slot
+                                + ") is scheduled before theory (" + theorySlot + ").");
+                    }
+                }
+            }
+        }
+
+        // SC-02: instructor preferences
+        Instructor instructor = course.getInstructor();
+        if (instructor != null && !instructor.prefers(slot)) {
+            result.add("[WARNING] SC-02: " + session.getName() + " placed at " + slot + "; "
+                    + instructor.getName() + " prefers " + instructor.getPreferredSlots() + ".");
+        }
+        return result;
+    }
+
+    public List<String> evaluateSoftConstraints() {
+        timetable.getSchedulingWarnings().clear();
+        List<String> warnings = new ArrayList<>();
+        List<Session> scheduled = timetable.getScheduledSessions();
+
+        // SC-01, SC-02
+        for (Session s : scheduled) {
+            warnings.addAll(checkSoftConstraints(s, s.getAssignedSlot()));
+        }
+
+        // SC-03: gaps per year group and day
+        for (int year = 1; year <= 4; year++) {
+            for (String day : DAYS) {
+                List<Session> daySessions = new ArrayList<>();
+                for (Session s : scheduled) {
+                    if (s.getCourse().getYear() == year && s.getAssignedSlot().getDay().equalsIgnoreCase(day)) {
+                        daySessions.add(s);
+                    }
+                }
+                daySessions.sort((a, b) -> Integer.compare(a.getAssignedSlot().getStartHour(),
+                        b.getAssignedSlot().getStartHour()));
+                for (int i = 1; i < daySessions.size(); i++) {
+                    int prevEnd = daySessions.get(i - 1).getAssignedSlot().getEndHour();
+                    int nextStart = daySessions.get(i).getAssignedSlot().getStartHour();
+                    if (nextStart > prevEnd) {
+                        warnings.add("[WARNING] SC-03: Year " + year + " has a " + (nextStart - prevEnd)
+                                + "-hour gap on " + day + " ("
+                                + String.format("%02d:00-%02d:00", prevEnd, nextStart) + ").");
+                    }
+                }
+            }
+        }
+
+        // SC-04: each block must be one consecutive piece (normally always true)
+        for (Session s : scheduled) {
+            TimeSlot slot = s.getAssignedSlot();
+            if (slot.getEndHour() - slot.getStartHour() != s.getHours()) {
+                warnings.add("[WARNING] SC-04: " + s.getName() + " is not placed as one consecutive block.");
+            }
+        }
+
+        for (String w : warnings) {
+            timetable.addSchedulingWarning(w);
+        }
+        return warnings;
+    }
+
+    private boolean hasLabFirstRequest(String courseCode) {
+        for (SpecialRequest req : requests) {
+            if (req.getCourseCode().equalsIgnoreCase(courseCode)
+                    && "LAB_FIRST".equalsIgnoreCase(req.getRequestType())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int dayIndex(String day) {
+        for (int i = 0; i < DAYS.length; i++) {
+            if (DAYS[i].equalsIgnoreCase(day)) {
+                return i;
+            }
+        }
+        return DAYS.length;
     }
 
     private Course findCourseByCode(String courseCode) {
