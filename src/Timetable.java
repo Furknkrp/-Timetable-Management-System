@@ -192,6 +192,91 @@ public class Timetable {
         }
     }
 
+    public void printAllScheduledSessions() {
+        if (scheduledSessions.isEmpty()) {
+            System.out.println("No scheduled sessions yet. Please generate the timetable first (option 2).");
+            return;
+        }
+
+        List<Session> sorted = new ArrayList<>(scheduledSessions);
+        sorted.sort((a, b) -> {
+            int byYear = Integer.compare(a.getCourse().getYear(), b.getCourse().getYear());
+            if (byYear != 0) {
+                return byYear;
+            }
+            int byDay = Integer.compare(dayIndex(a.getAssignedSlot().getDay()), dayIndex(b.getAssignedSlot().getDay()));
+            if (byDay != 0) {
+                return byDay;
+            }
+            return Integer.compare(a.getAssignedSlot().getStartHour(), b.getAssignedSlot().getStartHour());
+        });
+
+        System.out.println("=== ALL SCHEDULED SESSIONS ===");
+        System.out.printf("%-10s | %-4s | %-36s | %-12s | %-16s | %s%n",
+                "Session", "Year", "Course Title", "Instructor", "TimeSlot", "Room");
+        System.out.println("-".repeat(95));
+        for (Session s : sorted) {
+            Course c = s.getCourse();
+            String instructorName = c.getInstructor() != null ? c.getInstructor().getName() : c.getInstructorId();
+            System.out.printf("%-10s | %-4d | %-36s | %-12s | %-16s | %s%n",
+                    s.getName(), c.getYear(), c.getTitle(), instructorName,
+                    s.getAssignedSlot(), s.getAssignedRoom().getId());
+        }
+        System.out.println("-".repeat(95));
+        System.out.println("Total scheduled sessions: " + sorted.size());
+    }
+
+    public void printUnscheduledAndWarnings() {
+        System.out.println("=== UNSCHEDULED SESSIONS ===");
+        if (unscheduledSessions.isEmpty()) {
+            System.out.println("All sessions were scheduled.");
+        } else {
+            System.out.printf("%-2s | %-10s | %-4s | %-5s | %-8s | %-12s | %s%n",
+                    "#", "Session", "Year", "Hours", "Students", "Problem type", "Reason");
+            System.out.println("-".repeat(95));
+            boolean hasNoRoom = false;
+            boolean hasConstraint = false;
+            for (int i = 0; i < unscheduledSessions.size(); i++) {
+                Session s = unscheduledSessions.get(i);
+                Course c = s.getCourse();
+                String type = s.getProblemType() != null ? s.getProblemType() : "UNKNOWN";
+                String reason = s.getUnscheduledReason() != null ? s.getUnscheduledReason() : "-";
+                if ("NO ROOM".equalsIgnoreCase(type)) {
+                    hasNoRoom = true;
+                } else if ("CONSTRAINT".equalsIgnoreCase(type)) {
+                    hasConstraint = true;
+                }
+                System.out.printf("%-2d | %-10s | %-4d | %-5d | %-8d | %-12s | %s%n",
+                        i + 1, s.getName(), c.getYear(), s.getHours(), c.getStudents(), type, reason);
+            }
+            System.out.println("-".repeat(95));
+            if (hasNoRoom) {
+                System.out.println("-> Sessions with NO ROOM can be solved with a classroom request (option 7).");
+            }
+            if (hasConstraint) {
+                System.out.println("-> CONSTRAINT problems must be reviewed by the coordinator.");
+            }
+        }
+
+        System.out.println();
+        System.out.println("=== SOFT-CONSTRAINT WARNINGS ===");
+        if (schedulingWarnings.isEmpty()) {
+            System.out.println("None.");
+        } else {
+            for (String w : schedulingWarnings) {
+                System.out.println("  " + w);
+            }
+        }
+
+        if (!dataWarnings.isEmpty()) {
+            System.out.println();
+            System.out.println("=== INPUT WARNINGS ===");
+            for (String w : dataWarnings) {
+                System.out.println("  " + w);
+            }
+        }
+    }
+
     // session of this year that covers the given hour
     private Session findSessionAt(int year, String day, int hour) {
         for (Session s : scheduledSessions) {

@@ -23,8 +23,8 @@ public class Main {
                 case 1 -> scheduler.loadAllData();
                 case 2 -> scheduler.generateTimetable();
                 case 3 -> showYearTimetable(in, scheduler);
-                case 4 -> System.out.println("View all scheduled sessions: not implemented yet.");
-                case 5 -> System.out.println("View unscheduled sessions and warnings: not implemented yet.");
+                case 4 -> scheduler.getTimetable().printAllScheduledSessions();
+                case 5 -> showUnscheduledAndWarnings(scheduler);
                 case 6 -> System.out.println("Modify / remove an assignment: not implemented yet.");
                 case 7 -> System.out.println("Generate classroom request email: not implemented yet.");
                 case 8 -> System.out.println("Save timetable to file: not implemented yet.");
@@ -58,6 +58,15 @@ public class Main {
             return;
         }
         scheduler.getTimetable().printYearGroupTimetable(year);
+    }
+
+    private static void showUnscheduledAndWarnings(Scheduler scheduler) {
+        if (scheduler.getTimetable().getScheduledSessions().isEmpty()
+                && scheduler.getUnscheduledSessions().isEmpty()) {
+            System.out.println("Please generate the timetable first (option 2).");
+            return;
+        }
+        scheduler.getTimetable().printUnscheduledAndWarnings();
     }
 
     private static void printMenu() {
