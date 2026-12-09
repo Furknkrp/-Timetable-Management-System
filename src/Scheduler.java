@@ -227,30 +227,10 @@ public class Scheduler {
 
         for (Session session : remaining) {
             List<Room> candidateRooms = getOrderedRoomsForSession(session);
-            boolean placed = false;
-            String lastSuitableRejection = null;
-
-            outer:
-            for (String day : DAYS) {
-                for (int startHour = WORK_START_HOUR; startHour <= WORK_END_HOUR - session.getHours(); startHour++) {
-                    TimeSlot candidateSlot = new TimeSlot(day, startHour, startHour + session.getHours());
-                    for (Room room : candidateRooms) {
-                        String rejection = checkHardConstraints(session, candidateSlot, room);
-                        if (rejection == null) {
-                            timetable.assign(session, candidateSlot, room);
-                            String instructorName = session.getCourse().getInstructor() != null
-                                    ? session.getCourse().getInstructor().getName()
-                                    : session.getCourse().getInstructorId();
-                            System.out.println("  [OK]   " + session.getName() + " -> " + candidateSlot
-                                    + " | Room: " + room.getId() + " | " + instructorName);
-                            placed = true;
-                            break outer;
-                        }
-                        if (room.canHost(session)) {
-                            lastSuitableRejection = rejection;
-                        }
-                    }
-                }
+            String[] lastSuitableRejection = new String[1];
+            boolean placed = tryPlaceSession(session, candidateRooms, true, lastSuitableRejection);
+            if (!placed) {
+                placed = tryPlaceSession(session, candidateRooms, false, lastSuitableRejection);
             }
 
             if (!placed) {
@@ -269,8 +249,8 @@ public class Scheduler {
                     reason = buildNoRoomReason(session);
                 } else {
                     problemType = "CONSTRAINT";
-                    reason = lastSuitableRejection != null
-                            ? lastSuitableRejection
+                    reason = lastSuitableRejection[0] != null
+                            ? lastSuitableRejection[0]
                             : "No conflict-free time slot available within Mon-Fri 09:00-17:00.";
                 }
 
@@ -281,6 +261,58 @@ public class Scheduler {
                 System.out.println("  [FAIL] " + session.getName() + " -> [" + problemType + "] " + reason);
             }
         }
+    }
+
+    private boolean tryPlaceSession(Session session, List<Room> candidateRooms,
+                                    boolean preferSoft, String[] lastSuitableRejection) {
+        for (String day : DAYS) {
+            for (int startHour = WORK_START_HOUR; startHour <= WORK_END_HOUR - session.getHours(); startHour++) {
+                TimeSlot candidateSlot = new TimeSlot(day, startHour, startHour + session.getHours());
+                if (preferSoft && !matchesSoftPreferences(session, candidateSlot)) {
+                    continue;
+                }
+                for (Room room : candidateRooms) {
+                    String rejection = checkHardConstraints(session, candidateSlot, room);
+                    if (rejection == null) {
+                        timetable.assign(session, candidateSlot, room);
+                        String instructorName = session.getCourse().getInstructor() != null
+                                ? session.getCourse().getInstructor().getName()
+                                : session.getCourse().getInstructorId();
+                        System.out.println("  [OK]   " + session.getName() + " -> " + candidateSlot
+                                + " | Room: " + room.getId() + " | " + instructorName);
+                        return true;
+                    }
+                    if (room.canHost(session)) {
+                        lastSuitableRejection[0] = rejection;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesSoftPreferences(Session session, TimeSlot slot) {
+        Course course = session.getCourse();
+        Instructor instructor = course.getInstructor();
+        if (instructor != null && !instructor.prefers(slot)) {
+            return false;
+        }
+        if (session.getType() == 'L' && !hasLabFirstRequest(course.getCode())) {
+            for (Session other : course.getSessions()) {
+                if (other.getType() == 'T' && other.isScheduled()
+                        && isLabBeforeTheory(slot, other.getAssignedSlot())) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private boolean isLabBeforeTheory(TimeSlot labSlot, TimeSlot theorySlot) {
+        int labDay = dayIndex(labSlot.getDay());
+        int theoryDay = dayIndex(theorySlot.getDay());
+        return labDay < theoryDay
+                || (labDay == theoryDay && labSlot.getStartHour() < theorySlot.getStartHour());
     }
 
     public String checkHardConstraints(Session session, TimeSlot slot, Room room) {
@@ -332,6 +364,19 @@ public class Scheduler {
             }
         }
 
+        // HC-08: mandatory fixed slot
+        for (SpecialRequest req : requests) {
+            if (req.isMandatory()
+                    && isFixedRequest(req)
+                    && req.getCourseCode().equalsIgnoreCase(course.getCode())
+                    && req.getFixedSlot() != null
+                    && session.equals(selectFixedSession(course))
+                    && !blockSlot.equals(req.getFixedSlot())) {
+                return "[REJECTED] HC-08: Course " + course.getCode()
+                        + " has a mandatory fixed slot " + req.getFixedSlot() + ".";
+            }
+        }
+
         // HC-07: instructor availability
         Instructor instructor = course.getInstructor();
         if (instructor != null && !instructor.isAvailable(blockSlot)) {
@@ -373,11 +418,7 @@ public class Scheduler {
             for (Session other : course.getSessions()) {
                 if (other.getType() == 'T' && other.isScheduled()) {
                     TimeSlot theorySlot = other.getAssignedSlot();
-                    int labDay = dayIndex(slot.getDay());
-                    int theoryDay = dayIndex(theorySlot.getDay());
-                    boolean labFirst = labDay < theoryDay
-                            || (labDay == theoryDay && slot.getStartHour() < theorySlot.getStartHour());
-                    if (labFirst) {
+                    if (isLabBeforeTheory(slot, theorySlot)) {
                         result.add("[WARNING] SC-01: " + course.getCode() + "-L (" + slot
                                 + ") is scheduled before theory (" + theorySlot + ").");
                     }
