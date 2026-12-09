@@ -25,7 +25,7 @@ public class Main {
                 case 3 -> showYearTimetable(in, scheduler);
                 case 4 -> scheduler.getTimetable().printAllScheduledSessions();
                 case 5 -> showUnscheduledAndWarnings(scheduler);
-                case 6 -> System.out.println("Modify / remove an assignment: not implemented yet.");
+                case 6 -> modifyAssignmentMenu(in, scheduler);
                 case 7 -> System.out.println("Generate classroom request email: not implemented yet.");
                 case 8 -> System.out.println("Save timetable to file: not implemented yet.");
                 case 0 -> System.out.println("Goodbye.");
@@ -67,6 +67,161 @@ public class Main {
             return;
         }
         scheduler.getTimetable().printUnscheduledAndWarnings();
+    }
+
+    private static void modifyAssignmentMenu(Scanner in, Scheduler scheduler) {
+        if (scheduler.getTimetable().getScheduledSessions().isEmpty()
+                && scheduler.getUnscheduledSessions().isEmpty()) {
+            System.out.println("Please generate the timetable first (option 2).");
+            return;
+        }
+
+        System.out.println("=== MODIFY / REMOVE AN ASSIGNMENT ===");
+        printSessionNameList("Scheduled", scheduler.getTimetable().getScheduledSessions());
+        printSessionNameList("Unscheduled", scheduler.getTimetable().getUnscheduledSessions());
+
+        System.out.print("Enter session name (e.g. SENG203-L): ");
+        if (!in.hasNextLine()) {
+            return;
+        }
+        String sessionName = in.nextLine().trim();
+        Session session = scheduler.findSessionByName(sessionName);
+        if (session == null) {
+            System.out.println("Session \"" + sessionName + "\" not found.");
+            return;
+        }
+
+        if (session.isScheduled()) {
+            System.out.println("Current: " + session.getName() + " -> " + session.getAssignedSlot()
+                    + " | Room: " + session.getAssignedRoom().getId());
+        } else {
+            System.out.println("Current: " + session.getName() + " -> Unscheduled");
+        }
+
+        System.out.println(" 1. Move / assign to new slot and room");
+        System.out.println(" 2. Remove assignment");
+        System.out.println(" 0. Cancel");
+        System.out.print("Select an option: ");
+        if (!in.hasNextLine()) {
+            return;
+        }
+        String actionInput = in.nextLine().trim();
+        int action;
+        try {
+            action = Integer.parseInt(actionInput);
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter 1, 2 or 0.");
+            return;
+        }
+
+        if (action == 0) {
+            System.out.println("Cancelled.");
+            return;
+        }
+        if (action == 2) {
+            if (!session.isScheduled()) {
+                System.out.println(session.getName() + " is not scheduled.");
+                return;
+            }
+            if (scheduler.removeAssignment(session.getName())) {
+                System.out.println("[OK] Removed assignment for " + session.getName() + ".");
+            }
+            return;
+        }
+        if (action != 1) {
+            System.out.println("Unknown option: " + action);
+            return;
+        }
+
+        while (true) {
+            System.out.print("New day (Mon-Fri): ");
+            if (!in.hasNextLine()) {
+                return;
+            }
+            String day = DataLoader.normalizeDay(in.nextLine().trim());
+            if (day == null) {
+                System.out.println("Invalid day. Use Mon, Tue, Wed, Thu or Fri.");
+                if (!askRetry(in)) {
+                    return;
+                }
+                continue;
+            }
+
+            System.out.print("New start time (9-16, e.g. 15 or 15:00): ");
+            if (!in.hasNextLine()) {
+                return;
+            }
+            int startHour = parseStartHour(in.nextLine().trim());
+            if (startHour < 9 || startHour > 16) {
+                System.out.println("Invalid start time. Enter an hour between 9 and 16 (e.g. 15 or 15:00).");
+                if (!askRetry(in)) {
+                    return;
+                }
+                continue;
+            }
+
+            System.out.print("New room (e.g. B202): ");
+            if (!in.hasNextLine()) {
+                return;
+            }
+            String roomId = in.nextLine().trim();
+            Room newRoom = scheduler.findRoomById(roomId);
+            if (newRoom == null) {
+                System.out.println("Room \"" + roomId + "\" not found.");
+                if (!askRetry(in)) {
+                    return;
+                }
+                continue;
+            }
+
+            TimeSlot newSlot = new TimeSlot(day, startHour, startHour + session.getHours());
+            if (scheduler.modifyAssignment(session.getName(), newSlot, newRoom, in)) {
+                System.out.println("[OK] " + session.getName() + " -> " + session.getAssignedSlot()
+                        + " | Room: " + newRoom.getId());
+                return;
+            }
+            if (!askRetry(in)) {
+                return;
+            }
+        }
+    }
+
+    private static void printSessionNameList(String label, java.util.List<Session> sessions) {
+        if (sessions.isEmpty()) {
+            System.out.println(label + ": None");
+            return;
+        }
+        StringBuilder sb = new StringBuilder(label + ": ");
+        for (int i = 0; i < sessions.size(); i++) {
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(sessions.get(i).getName());
+        }
+        System.out.println(sb);
+    }
+
+    private static int parseStartHour(String text) {
+        if (text == null || text.isEmpty()) {
+            return -1;
+        }
+        try {
+            if (text.contains(":")) {
+                String[] parts = text.split(":");
+                if (parts.length != 2 || Integer.parseInt(parts[1].trim()) != 0) {
+                    return -1;
+                }
+                return Integer.parseInt(parts[0].trim());
+            }
+            return Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private static boolean askRetry(Scanner in) {
+        System.out.print("Try another option? (y/n): ");
+        return in.hasNextLine() && in.nextLine().trim().equalsIgnoreCase("y");
     }
 
     private static void printMenu() {

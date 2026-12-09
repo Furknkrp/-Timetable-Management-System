@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class Scheduler {
     private static final String[] DAYS = {"Mon", "Tue", "Wed", "Thu", "Fri"};
@@ -430,6 +431,140 @@ public class Scheduler {
         return warnings;
     }
 
+    public Session findSessionByName(String sessionName) {
+        if (sessionName == null) {
+            return null;
+        }
+        String target = sessionName.trim();
+        for (Course course : courses) {
+            for (Session session : course.getSessions()) {
+                if (session.getName().equalsIgnoreCase(target)) {
+                    return session;
+                }
+            }
+        }
+        return null;
+    }
+
+    public boolean removeAssignment(String sessionId) {
+        Session session = findSessionByName(sessionId);
+        if (session == null || !session.isScheduled()) {
+            return false;
+        }
+        timetable.remove(session);
+        if (!unscheduledSessions.contains(session)) {
+            unscheduledSessions.add(session);
+        }
+        timetable.addUnscheduled(session, "COORDINATOR", "Removed manually by coordinator.");
+        evaluateSoftConstraints();
+        return true;
+    }
+
+    public boolean modifyAssignment(String sessionId, TimeSlot newSlot, Room newRoom) {
+        return modifyAssignment(sessionId, newSlot, newRoom, null);
+    }
+
+    public boolean modifyAssignment(String sessionId, TimeSlot newSlot, Room newRoom, Scanner in) {
+        Session session = findSessionByName(sessionId);
+        if (session == null || newSlot == null || newRoom == null) {
+            return false;
+        }
+
+        boolean wasScheduled = session.isScheduled();
+        TimeSlot oldSlot = session.getAssignedSlot();
+        Room oldRoom = session.getAssignedRoom();
+        String oldType = session.getProblemType();
+        String oldReason = session.getUnscheduledReason();
+
+        // remove temporarily to avoid self-conflict
+        if (wasScheduled) {
+            timetable.remove(session);
+        }
+
+        TimeSlot blockSlot = new TimeSlot(
+                newSlot.getDay(),
+                newSlot.getStartHour(),
+                newSlot.getStartHour() + session.getHours()
+        );
+        String err = checkHardConstraints(session, blockSlot, newRoom);
+        if (err != null) {
+            System.out.println("[X] " + err);
+            System.out.println("Modification REJECTED.");
+            restoreSession(session, wasScheduled, oldSlot, oldRoom, oldType, oldReason);
+            return false;
+        }
+
+        timetable.assign(session, blockSlot, newRoom);
+        unscheduledSessions.remove(session);
+
+        List<String> softWarnings = collectModificationSoftWarnings(session, blockSlot);
+        if (!softWarnings.isEmpty() && in != null) {
+            for (String w : softWarnings) {
+                System.out.println("  " + w);
+            }
+            System.out.print("Apply the change anyway? (y/n): ");
+            if (!in.hasNextLine() || !in.nextLine().trim().equalsIgnoreCase("y")) {
+                timetable.remove(session);
+                restoreSession(session, wasScheduled, oldSlot, oldRoom, oldType, oldReason);
+                evaluateSoftConstraints();
+                System.out.println("Modification cancelled.");
+                return false;
+            }
+        }
+
+        evaluateSoftConstraints();
+        return true;
+    }
+
+    private void restoreSession(Session session, boolean wasScheduled, TimeSlot oldSlot,
+                                Room oldRoom, String oldType, String oldReason) {
+        if (wasScheduled) {
+            timetable.assign(session, oldSlot, oldRoom);
+            unscheduledSessions.remove(session);
+        } else {
+            if (!unscheduledSessions.contains(session)) {
+                unscheduledSessions.add(session);
+            }
+            timetable.addUnscheduled(session, oldType, oldReason);
+        }
+    }
+
+    private List<String> collectModificationSoftWarnings(Session session, TimeSlot blockSlot) {
+        List<String> warnings = new ArrayList<>(checkSoftConstraints(session, blockSlot));
+        if (session.getType() == 'T') {
+            for (Session other : session.getCourse().getSessions()) {
+                if (other.getType() == 'L' && other.isScheduled()) {
+                    for (String w : checkSoftConstraints(other, other.getAssignedSlot())) {
+                        if (w.contains("SC-01") && !warnings.contains(w)) {
+                            warnings.add(w);
+                        }
+                    }
+                }
+            }
+        }
+
+        int year = session.getCourse().getYear();
+        String day = blockSlot.getDay();
+        List<Session> daySessions = new ArrayList<>();
+        for (Session s : timetable.getScheduledSessions()) {
+            if (s.getCourse().getYear() == year && s.getAssignedSlot().getDay().equalsIgnoreCase(day)) {
+                daySessions.add(s);
+            }
+        }
+        daySessions.sort((a, b) -> Integer.compare(
+                a.getAssignedSlot().getStartHour(), b.getAssignedSlot().getStartHour()));
+        for (int i = 1; i < daySessions.size(); i++) {
+            int prevEnd = daySessions.get(i - 1).getAssignedSlot().getEndHour();
+            int nextStart = daySessions.get(i).getAssignedSlot().getStartHour();
+            if (nextStart > prevEnd) {
+                warnings.add("[WARNING] SC-03: Year " + year + " has a " + (nextStart - prevEnd)
+                        + "-hour gap on " + day + " ("
+                        + String.format("%02d:00-%02d:00", prevEnd, nextStart) + ").");
+            }
+        }
+        return warnings;
+    }
+
     private boolean hasLabFirstRequest(String courseCode) {
         for (SpecialRequest req : requests) {
             if (req.getCourseCode().equalsIgnoreCase(courseCode)
@@ -461,7 +596,7 @@ public class Scheduler {
         return null;
     }
 
-    private Room findRoomById(String roomId) {
+    public Room findRoomById(String roomId) {
         if (roomId == null) {
             return null;
         }
