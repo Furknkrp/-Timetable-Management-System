@@ -147,6 +147,16 @@ public class Scheduler {
 
             fixedRequestCount++;
             TimeSlot fixedSlot = req.getFixedSlot();
+            if (req.getFixedDuration() != session.getHours()) {
+                String reason = "[REJECTED] HC-08: Fixed slot duration does not match session hours.";
+                if (!unscheduledSessions.contains(session)) {
+                    unscheduledSessions.add(session);
+                }
+                timetable.addUnscheduled(session, "CONSTRAINT", reason);
+                System.out.println("  [FAIL] " + session.getName() + " -> " + fixedSlot
+                        + " | [CONSTRAINT] " + reason);
+                continue;
+            }
             TimeSlot blockSlot = new TimeSlot(
                     fixedSlot.getDay(),
                     fixedSlot.getStartHour(),

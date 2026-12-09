@@ -134,6 +134,8 @@ public class DataLoader {
                         TimeSlot slot = parseTimeSlotRange(token.trim());
                         if (slot != null) {
                             room.addUnavailableSlot(slot);
+                        } else {
+                            warningLogs.add(file.getName() + ", line " + lineNum + ": invalid time slot \"" + token.trim() + "\" -> slot ignored");
                         }
                     }
                 }
