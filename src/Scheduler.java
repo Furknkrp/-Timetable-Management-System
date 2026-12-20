@@ -1,3 +1,7 @@
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -766,6 +770,85 @@ public class Scheduler {
 
     public Timetable getTimetable() {
         return timetable;
+    }
+
+    public List<Session> getNoRoomSessions() {
+        List<Session> result = new ArrayList<>();
+        for (Session s : unscheduledSessions) {
+            if ("NO ROOM".equalsIgnoreCase(s.getProblemType())) {
+                result.add(s);
+            }
+        }
+        return result;
+    }
+
+    public TimeSlot findSuggestedSlot(Session session) {
+        if (session == null || session.getCourse() == null) {
+            return null;
+        }
+        Course course = session.getCourse();
+        Instructor instructor = course.getInstructor();
+        int hours = session.getHours();
+
+        for (String day : DAYS) {
+            for (int start = WORK_START_HOUR; start <= WORK_END_HOUR - hours; start++) {
+                TimeSlot candidate = new TimeSlot(day, start, start + hours);
+                if (!timetable.isYearGroupFree(course.getYear(), candidate, hours)) {
+                    continue;
+                }
+                if (instructor != null) {
+                    if (!instructor.isAvailable(candidate)
+                            || !timetable.isInstructorFree(instructor, candidate, hours)) {
+                        continue;
+                    }
+                }
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    public String buildClassroomRequestEmail(Session session, TimeSlot suggestedSlot) {
+        Course course = session.getCourse();
+        String sessionType = session.getType() == 'L' ? "Laboratory" : "Theory";
+        String roomType = session.getType() == 'L' ? "Laboratory" : "Classroom";
+        String preferredTime = suggestedSlot != null ? suggestedSlot.toString() : "To be arranged";
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("Subject: Classroom Request - ").append(course.getCode()).append("\n\n");
+        sb.append("Dear Student Affairs Office,\n\n");
+        sb.append("We are preparing the department course timetable for the upcoming semester.\n");
+        sb.append("A suitable room could not be assigned for the following session:\n\n");
+        sb.append("Course: ").append(course.getCode()).append(" - ").append(course.getTitle())
+                .append(" (").append(sessionType).append(")\n");
+        sb.append("Number of Students: ").append(course.getStudents()).append("\n");
+        sb.append("Required Room Type: ").append(roomType).append("\n");
+        sb.append("Preferred Time: ").append(preferredTime).append("\n\n");
+        sb.append("We kindly request your assistance in identifying an available room\n");
+        sb.append("that meets these requirements.\n\n");
+        sb.append("Best regards,\n");
+        sb.append("Department Timetable Coordinator");
+        return sb.toString();
+    }
+
+    public boolean generateClassroomRequestEmail(Session session, String outputPath) {
+        if (session == null || outputPath == null || outputPath.isEmpty()) {
+            return false;
+        }
+        File outFile = new File(outputPath);
+        File parent = outFile.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+        TimeSlot suggested = findSuggestedSlot(session);
+        String emailText = buildClassroomRequestEmail(session, suggested);
+        try (PrintWriter writer = new PrintWriter(new FileWriter(outFile))) {
+            writer.println(emailText);
+            return true;
+        } catch (IOException e) {
+            System.out.println("Error saving email draft to " + outputPath + ": " + e.getMessage());
+            return false;
+        }
     }
 
     public List<Session> getUnscheduledSessions() {

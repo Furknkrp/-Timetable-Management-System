@@ -26,7 +26,7 @@ public class Main {
                 case 4 -> scheduler.getTimetable().printAllScheduledSessions();
                 case 5 -> showUnscheduledAndWarnings(scheduler);
                 case 6 -> modifyAssignmentMenu(in, scheduler);
-                case 7 -> System.out.println("Generate classroom request email: not implemented yet.");
+                case 7 -> classroomRequestMenu(in, scheduler);
                 case 8 -> System.out.println("Save timetable to file: not implemented yet.");
                 case 0 -> System.out.println("Goodbye.");
                 default -> System.out.println("Unknown option: " + choice);
@@ -182,6 +182,74 @@ public class Main {
             }
             if (!askRetry(in)) {
                 return;
+            }
+        }
+    }
+
+    private static void classroomRequestMenu(Scanner in, Scheduler scheduler) {
+        if (scheduler.getTimetable().getScheduledSessions().isEmpty()
+                && scheduler.getUnscheduledSessions().isEmpty()) {
+            System.out.println("Please generate the timetable first (option 2).");
+            return;
+        }
+
+        java.util.List<Session> noRoomSessions = scheduler.getNoRoomSessions();
+        if (noRoomSessions.isEmpty()) {
+            System.out.println("No sessions are unassigned due to room shortages.");
+            return;
+        }
+
+        System.out.println("=== CLASSROOM REQUEST ===");
+        System.out.println("Sessions without a suitable room:");
+        for (int i = 0; i < noRoomSessions.size(); i++) {
+            Session s = noRoomSessions.get(i);
+            String roomType = s.getType() == 'L' ? "Laboratory" : "Classroom";
+            System.out.println("  " + (i + 1) + ". " + s.getName()
+                    + " (Year " + s.getCourse().getYear()
+                    + ", " + s.getCourse().getStudents() + " students, "
+                    + roomType + ", " + s.getHours() + " h)");
+        }
+        System.out.println("  0. Cancel");
+        System.out.print("Select a session: ");
+        if (!in.hasNextLine()) {
+            return;
+        }
+        String input = in.nextLine().trim();
+        int selection;
+        try {
+            selection = Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid selection. Please enter a number.");
+            return;
+        }
+
+        if (selection == 0) {
+            System.out.println("Cancelled.");
+            return;
+        }
+        if (selection < 1 || selection > noRoomSessions.size()) {
+            System.out.println("Invalid selection: " + selection);
+            return;
+        }
+
+        Session chosen = noRoomSessions.get(selection - 1);
+        TimeSlot suggested = scheduler.findSuggestedSlot(chosen);
+        if (suggested != null) {
+            System.out.println("Suggested time (year group and instructor both free): " + suggested);
+        } else {
+            System.out.println("Suggested time: No common free slot found.");
+        }
+
+        String draft = scheduler.buildClassroomRequestEmail(chosen, suggested);
+        System.out.println("------------------- EMAIL DRAFT -------------------");
+        System.out.println(draft);
+        System.out.println("---------------------------------------------------");
+
+        System.out.print("Save this email to a file? (y/n): ");
+        if (in.hasNextLine() && in.nextLine().trim().equalsIgnoreCase("y")) {
+            String filePath = "output/classroom_request_" + chosen.getCourse().getCode() + ".txt";
+            if (scheduler.generateClassroomRequestEmail(chosen, filePath)) {
+                System.out.println("Saved to " + filePath);
             }
         }
     }
