@@ -1,3 +1,7 @@
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -131,16 +135,20 @@ public class Timetable {
     }
 
     public void printYearGroupTimetable(int year) {
+        printYearGroupTimetable(year, System.out);
+    }
+
+    private void printYearGroupTimetable(int year, PrintStream out) {
         String border = "+-------------+" + "----------------+".repeat(DAYS.length);
 
-        System.out.println("=== WEEKLY TIMETABLE - YEAR " + year + " ===");
-        System.out.println(border);
+        out.println("=== WEEKLY TIMETABLE - YEAR " + year + " ===");
+        out.println(border);
         StringBuilder header = new StringBuilder(String.format("| %-11s |", "Time"));
         for (String name : DAY_NAMES) {
             header.append(String.format(" %-14s |", name));
         }
-        System.out.println(header);
-        System.out.println(border);
+        out.println(header);
+        out.println(border);
 
         for (int hour = FIRST_HOUR; hour < LAST_HOUR; hour++) {
             StringBuilder row = new StringBuilder(String.format("| %02d:00-%02d:00 |", hour, hour + 1));
@@ -149,11 +157,11 @@ public class Timetable {
                 String cell = s == null ? "" : s.getName() + " " + s.getAssignedRoom().getId();
                 row.append(String.format(" %-14s |", cell));
             }
-            System.out.println(row);
+            out.println(row);
         }
-        System.out.println(border);
-        System.out.println("T = Theory, L = Laboratory");
-        System.out.println();
+        out.println(border);
+        out.println("T = Theory, L = Laboratory");
+        out.println();
 
         List<Session> yearSessions = new ArrayList<>();
         for (Session s : scheduledSessions) {
@@ -169,14 +177,14 @@ public class Timetable {
             return Integer.compare(a.getAssignedSlot().getStartHour(), b.getAssignedSlot().getStartHour());
         });
 
-        System.out.println("Session details:");
+        out.println("Session details:");
         if (yearSessions.isEmpty()) {
-            System.out.println("  No sessions scheduled for Year " + year + ".");
+            out.println("  No sessions scheduled for Year " + year + ".");
         }
         for (Session s : yearSessions) {
             Course c = s.getCourse();
             String instructorName = c.getInstructor() != null ? c.getInstructor().getName() : c.getInstructorId();
-            System.out.println(String.format("  %-10s %-38s %-11s %-16s %s",
+            out.println(String.format("  %-10s %-38s %-11s %-16s %s",
                     s.getName(), c.getTitle(), instructorName, s.getAssignedSlot(), s.getAssignedRoom().getId()));
         }
 
@@ -187,14 +195,18 @@ public class Timetable {
             }
         }
         if (!notPlaced.isEmpty()) {
-            System.out.println();
-            System.out.println("Not scheduled for Year " + year + ": " + String.join(", ", notPlaced) + " -> see option 5");
+            out.println();
+            out.println("Not scheduled for Year " + year + ": " + String.join(", ", notPlaced) + " -> see option 5");
         }
     }
 
     public void printAllScheduledSessions() {
+        printAllScheduledSessions(System.out);
+    }
+
+    private void printAllScheduledSessions(PrintStream out) {
         if (scheduledSessions.isEmpty()) {
-            System.out.println("No scheduled sessions yet. Please generate the timetable first (option 2).");
+            out.println("No scheduled sessions yet. Please generate the timetable first (option 2).");
             return;
         }
 
@@ -211,29 +223,33 @@ public class Timetable {
             return Integer.compare(a.getAssignedSlot().getStartHour(), b.getAssignedSlot().getStartHour());
         });
 
-        System.out.println("=== ALL SCHEDULED SESSIONS ===");
-        System.out.printf("%-10s | %-4s | %-36s | %-12s | %-16s | %s%n",
+        out.println("=== ALL SCHEDULED SESSIONS ===");
+        out.printf("%-10s | %-4s | %-36s | %-12s | %-16s | %s%n",
                 "Session", "Year", "Course Title", "Instructor", "TimeSlot", "Room");
-        System.out.println("-".repeat(95));
+        out.println("-".repeat(95));
         for (Session s : sorted) {
             Course c = s.getCourse();
             String instructorName = c.getInstructor() != null ? c.getInstructor().getName() : c.getInstructorId();
-            System.out.printf("%-10s | %-4d | %-36s | %-12s | %-16s | %s%n",
+            out.printf("%-10s | %-4d | %-36s | %-12s | %-16s | %s%n",
                     s.getName(), c.getYear(), c.getTitle(), instructorName,
                     s.getAssignedSlot(), s.getAssignedRoom().getId());
         }
-        System.out.println("-".repeat(95));
-        System.out.println("Total scheduled sessions: " + sorted.size());
+        out.println("-".repeat(95));
+        out.println("Total scheduled sessions: " + sorted.size());
     }
 
     public void printUnscheduledAndWarnings() {
-        System.out.println("=== UNSCHEDULED SESSIONS ===");
+        printUnscheduledAndWarnings(System.out);
+    }
+
+    private void printUnscheduledAndWarnings(PrintStream out) {
+        out.println("=== UNSCHEDULED SESSIONS ===");
         if (unscheduledSessions.isEmpty()) {
-            System.out.println("All sessions were scheduled.");
+            out.println("All sessions were scheduled.");
         } else {
-            System.out.printf("%-2s | %-10s | %-4s | %-5s | %-8s | %-12s | %s%n",
+            out.printf("%-2s | %-10s | %-4s | %-5s | %-8s | %-12s | %s%n",
                     "#", "Session", "Year", "Hours", "Students", "Problem type", "Reason");
-            System.out.println("-".repeat(95));
+            out.println("-".repeat(95));
             boolean hasNoRoom = false;
             boolean hasConstraint = false;
             for (int i = 0; i < unscheduledSessions.size(); i++) {
@@ -246,34 +262,58 @@ public class Timetable {
                 } else if ("CONSTRAINT".equalsIgnoreCase(type)) {
                     hasConstraint = true;
                 }
-                System.out.printf("%-2d | %-10s | %-4d | %-5d | %-8d | %-12s | %s%n",
+                out.printf("%-2d | %-10s | %-4d | %-5d | %-8d | %-12s | %s%n",
                         i + 1, s.getName(), c.getYear(), s.getHours(), c.getStudents(), type, reason);
             }
-            System.out.println("-".repeat(95));
+            out.println("-".repeat(95));
             if (hasNoRoom) {
-                System.out.println("-> Sessions with NO ROOM can be solved with a classroom request (option 7).");
+                out.println("-> Sessions with NO ROOM can be solved with a classroom request (option 7).");
             }
             if (hasConstraint) {
-                System.out.println("-> CONSTRAINT problems must be reviewed by the coordinator.");
+                out.println("-> CONSTRAINT problems must be reviewed by the coordinator.");
             }
         }
 
-        System.out.println();
-        System.out.println("=== SOFT-CONSTRAINT WARNINGS ===");
+        out.println();
+        out.println("=== SOFT-CONSTRAINT WARNINGS ===");
         if (schedulingWarnings.isEmpty()) {
-            System.out.println("None.");
+            out.println("None.");
         } else {
             for (String w : schedulingWarnings) {
-                System.out.println("  " + w);
+                out.println("  " + w);
             }
         }
 
         if (!dataWarnings.isEmpty()) {
-            System.out.println();
-            System.out.println("=== INPUT WARNINGS ===");
+            out.println();
+            out.println("=== INPUT WARNINGS ===");
             for (String w : dataWarnings) {
-                System.out.println("  " + w);
+                out.println("  " + w);
             }
+        }
+    }
+
+    public boolean saveToFile(String filePath) {
+        if (filePath == null || filePath.trim().isEmpty()) {
+            return false;
+        }
+        File outFile = new File(filePath);
+        File parent = outFile.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+        try (PrintStream fileOut = new PrintStream(new FileOutputStream(outFile))) {
+            for (int year = 1; year <= 4; year++) {
+                printYearGroupTimetable(year, fileOut);
+                fileOut.println();
+            }
+            printAllScheduledSessions(fileOut);
+            fileOut.println();
+            printUnscheduledAndWarnings(fileOut);
+            return true;
+        } catch (IOException e) {
+            System.out.println("Error saving timetable to " + filePath + ": " + e.getMessage());
+            return false;
         }
     }
 

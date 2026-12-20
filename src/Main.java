@@ -27,7 +27,7 @@ public class Main {
                 case 5 -> showUnscheduledAndWarnings(scheduler);
                 case 6 -> modifyAssignmentMenu(in, scheduler);
                 case 7 -> classroomRequestMenu(in, scheduler);
-                case 8 -> System.out.println("Save timetable to file: not implemented yet.");
+                case 8 -> saveTimetableMenu(scheduler);
                 case 0 -> System.out.println("Goodbye.");
                 default -> System.out.println("Unknown option: " + choice);
             }
@@ -251,6 +251,18 @@ public class Main {
             if (scheduler.generateClassroomRequestEmail(chosen, filePath)) {
                 System.out.println("Saved to " + filePath);
             }
+        }
+    }
+
+    private static void saveTimetableMenu(Scheduler scheduler) {
+        if (scheduler.getTimetable().getScheduledSessions().isEmpty()
+                && scheduler.getUnscheduledSessions().isEmpty()) {
+            System.out.println("Please generate the timetable first (option 2).");
+            return;
+        }
+        String filePath = "output/timetable.txt";
+        if (scheduler.getTimetable().saveToFile(filePath)) {
+            System.out.println("Timetable saved to " + filePath);
         }
     }
 
