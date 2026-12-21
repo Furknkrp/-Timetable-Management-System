@@ -247,7 +247,16 @@ public class Main {
 
         System.out.print("Save this email to a file? (y/n): ");
         if (in.hasNextLine() && in.nextLine().trim().equalsIgnoreCase("y")) {
-            String filePath = "output/classroom_request_" + chosen.getCourse().getCode() + ".txt";
+            int sameCourseCount = 0;
+            for (Session s : noRoomSessions) {
+                if (s.getCourse().getCode().equalsIgnoreCase(chosen.getCourse().getCode())) {
+                    sameCourseCount++;
+                }
+            }
+            String code = chosen.getCourse().getCode();
+            String filePath = sameCourseCount > 1
+                    ? "output/classroom_request_" + code + "-" + chosen.getType() + ".txt"
+                    : "output/classroom_request_" + code + ".txt";
             if (scheduler.generateClassroomRequestEmail(chosen, filePath)) {
                 System.out.println("Saved to " + filePath);
             }

@@ -56,6 +56,10 @@ public class DataLoader {
                     warningLogs.add(file.getName() + ", line " + lineNum + ": missing id or name -> record skipped");
                     continue;
                 }
+                if (hasInstructorId(instructors, id)) {
+                    warningLogs.add(file.getName() + ", line " + lineNum + ": duplicate instructor id \"" + id + "\" -> record skipped");
+                    continue;
+                }
 
                 Instructor instructor = new Instructor(id, name, prefRaw);
                 if (!unavailRaw.isEmpty() && !unavailRaw.equalsIgnoreCase("NONE")) {
@@ -108,6 +112,15 @@ public class DataLoader {
                 String type = parts[1].trim();
                 String capStr = parts[2].trim();
                 String unavailRaw = parts.length >= 4 ? parts[3].trim() : "NONE";
+
+                if (id.isEmpty()) {
+                    warningLogs.add(file.getName() + ", line " + lineNum + ": missing room id -> record skipped");
+                    continue;
+                }
+                if (hasRoomId(rooms, id)) {
+                    warningLogs.add(file.getName() + ", line " + lineNum + ": duplicate room id \"" + id + "\" -> record skipped");
+                    continue;
+                }
 
                 if (!type.equalsIgnoreCase("Classroom") && !type.equalsIgnoreCase("Laboratory")) {
                     warningLogs.add(file.getName() + ", line " + lineNum + ": invalid room type \"" + type + "\" -> record skipped");
@@ -182,6 +195,15 @@ public class DataLoader {
                 String labStr = parts[5].trim();
                 String studentsStr = parts[6].trim();
 
+                if (code.isEmpty() || title.isEmpty()) {
+                    warningLogs.add(file.getName() + ", line " + lineNum + ": missing code or title -> record skipped");
+                    continue;
+                }
+                if (hasCourseCode(courses, code)) {
+                    warningLogs.add(file.getName() + ", line " + lineNum + ": duplicate course code \"" + code + "\" -> record skipped");
+                    continue;
+                }
+
                 int year;
                 try {
                     year = Integer.parseInt(yearStr);
@@ -220,6 +242,10 @@ public class DataLoader {
 
                 if (theoryHours < 0 || labHours < 0 || students <= 0) {
                     warningLogs.add(file.getName() + ", line " + lineNum + ": negative hours or non-positive students -> record skipped");
+                    continue;
+                }
+                if (theoryHours == 0 && labHours == 0) {
+                    warningLogs.add(file.getName() + ", line " + lineNum + ": theory and lab hours cannot both be 0 -> record skipped");
                     continue;
                 }
 
@@ -374,6 +400,33 @@ public class DataLoader {
             return Integer.parseInt(timeToken.substring(0, colon).trim());
         }
         return Integer.parseInt(timeToken.trim());
+    }
+
+    private boolean hasInstructorId(List<Instructor> instructors, String id) {
+        for (Instructor ins : instructors) {
+            if (ins.getId().equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasRoomId(List<Room> rooms, String id) {
+        for (Room r : rooms) {
+            if (r.getId().equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasCourseCode(List<Course> courses, String code) {
+        for (Course c : courses) {
+            if (c.getCode().equalsIgnoreCase(code)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static String normalizeDay(String raw) {
