@@ -1,0 +1,36 @@
+flowchart TD
+    Start([Start Timetable Generation]) --> Load[/1. Load input data from data/ files/]
+    Load --> Clear[Clear previous assignments & scheduling warnings]
+    Clear --> Phase1[2. Identify mandatory fixed-time requests - Phase 1]
+    Phase1 --> HasFixed{More fixed-time sessions?}
+    HasFixed -- Yes --> FixCheck{Duration matches HC-08 & HC-01..HC-09 pass for a room?}
+    FixCheck -- Yes --> FixAssign[9. Record fixed assignment in Timetable]
+    FixCheck -- No --> FixFail[10. Report unscheduled as CONSTRAINT]
+    FixAssign --> HasFixed
+    FixFail --> HasFixed
+
+    HasFixed -- No --> SortRem[3. Select & sort remaining unscheduled sessions: T before L, students desc]
+    SortRem --> HasRem{More unscheduled sessions?}
+    HasRem -- Yes --> Pass1[Pass 1: Prefer slots matching SC-01 & SC-02]
+    Pass1 --> SearchSlot[4. Search available time slot Mon-Fri 09:00-17:00]
+    SearchSlot --> HasSlot{More candidate slots?}
+    HasSlot -- Yes --> SearchRoom[5. Search suitable rooms - preferred room first]
+    SearchRoom --> HasRoom{More candidate rooms?}
+    HasRoom -- Yes --> CheckHC{6. Check HC-01..HC-09 & 7. Detect conflicts?}
+    CheckHC -- No conflict --> RecordOk[9. Record assignment in Timetable]
+    RecordOk --> HasRem
+    CheckHC -- Conflict --> TryAltRoom[8. Try next candidate room]
+    TryAltRoom --> HasRoom
+    HasRoom -- No --> TryAltSlot[8. Try next candidate time slot]
+    TryAltSlot --> HasSlot
+    HasSlot -- No --> WasPass1{Was this Pass 1?}
+    WasPass1 -- Yes --> Pass2[Pass 2 Fallback: Search without SC-01/SC-02 filter]
+    Pass2 --> SearchSlot
+    WasPass1 -- No --> CanHost{Any room satisfies canHost?}
+    CanHost -- No --> MarkNoRoom[10. Report unscheduled as NO ROOM]
+    CanHost -- Yes --> MarkConstraint[10. Report unscheduled as CONSTRAINT]
+    MarkNoRoom --> HasRem
+    MarkConstraint --> HasRem
+
+    HasRem -- No --> SoftCheck[11. Evaluate SC-01..SC-04 & print Screen 3 summary]
+    SoftCheck --> End([End])

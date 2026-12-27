@@ -1,0 +1,158 @@
+classDiagram
+    class Main {
+        +main(args: String[]) void
+        -printMenu() void
+        -showYearTimetable(in: Scanner, s: Scheduler) void
+        -showUnscheduledAndWarnings(s: Scheduler) void
+        -modifyAssignmentMenu(in: Scanner, s: Scheduler) void
+        -classroomRequestMenu(in: Scanner, s: Scheduler) void
+        -saveTimetableMenu(s: Scheduler) void
+    }
+
+    class DataLoader {
+        -warningLogs: List~String~
+        +loadInstructors(path: String) List~Instructor~
+        +loadRooms(path: String) List~Room~
+        +loadCourses(path: String, ins: List~Instructor~) List~Course~
+        +loadRequests(path: String, c: List~Course~, r: List~Room~) List~SpecialRequest~
+        +parseTimeSlotRange(text: String) TimeSlot
+        +normalizeDay(raw: String) String
+        -hasInstructorId(list: List~Instructor~, id: String) boolean
+        -hasRoomId(list: List~Room~, id: String) boolean
+        -hasCourseCode(list: List~Course~, code: String) boolean
+    }
+
+    class Scheduler {
+        -courses: List~Course~
+        -instructors: List~Instructor~
+        -rooms: List~Room~
+        -requests: List~SpecialRequest~
+        -timetable: Timetable
+        -unscheduledSessions: List~Session~
+        -dataLoader: DataLoader
+        -dataLoaded: boolean
+        +loadAllData() void
+        +generateTimetable() void
+        +scheduleFixedSessions() void
+        +scheduleRemainingSessions() void
+        +checkHardConstraints(s: Session, t: TimeSlot, r: Room) String
+        +checkSoftConstraints(s: Session, t: TimeSlot) List~String~
+        +evaluateSoftConstraints() List~String~
+        +findSessionByName(name: String) Session
+        +findRoomById(id: String) Room
+        +modifyAssignment(id: String, t: TimeSlot, r: Room) boolean
+        +removeAssignment(id: String) boolean
+        +getNoRoomSessions() List~Session~
+        +findSuggestedSlot(s: Session) TimeSlot
+        +buildClassroomRequestEmail(s: Session, t: TimeSlot) String
+        +generateClassroomRequestEmail(s: Session, path: String) boolean
+    }
+
+    class Timetable {
+        -scheduledSessions: List~Session~
+        -unscheduledSessions: List~Session~
+        -dataWarnings: List~String~
+        -schedulingWarnings: List~String~
+        +assign(s: Session, t: TimeSlot, r: Room) void
+        +addUnscheduled(s: Session, type: String, reason: String) void
+        +remove(s: Session) void
+        +clear() void
+        +isRoomFree(r: Room, t: TimeSlot, h: int) boolean
+        +isInstructorFree(i: Instructor, t: TimeSlot, h: int) boolean
+        +isYearGroupFree(year: int, t: TimeSlot, h: int) boolean
+        +printYearGroupTimetable(year: int) void
+        +printAllScheduledSessions() void
+        +printUnscheduledAndWarnings() void
+        +saveToFile(filePath: String) boolean
+    }
+
+    class Course {
+        -code: String
+        -title: String
+        -year: int
+        -instructorId: String
+        -instructor: Instructor
+        -theoryHours: int
+        -labHours: int
+        -students: int
+        -sessions: List~Session~
+        +createSessions() void
+        +getCode() String
+        +getYear() int
+        +getStudents() int
+        +getInstructor() Instructor
+        +getSessions() List~Session~
+    }
+
+    class Session {
+        -course: Course
+        -type: char
+        -hours: int
+        -assignedSlot: TimeSlot
+        -assignedRoom: Room
+        -problemType: String
+        -unscheduledReason: String
+        +getName() String
+        +isScheduled() boolean
+        +assign(slot: TimeSlot, room: Room) void
+        +unassign() void
+    }
+
+    class Instructor {
+        -id: String
+        -name: String
+        -unavailableSlots: List~TimeSlot~
+        -preferredSlots: String
+        +isAvailable(slot: TimeSlot) boolean
+        +prefers(slot: TimeSlot) boolean
+        +addUnavailableSlot(slot: TimeSlot) void
+    }
+
+    class Room {
+        -id: String
+        -type: String
+        -capacity: int
+        -unavailableSlots: List~TimeSlot~
+        +isSuitableFor(s: Session) boolean
+        +canHost(s: Session) boolean
+        +isAvailable(slot: TimeSlot) boolean
+        +addUnavailableSlot(slot: TimeSlot) void
+    }
+
+    class TimeSlot {
+        -day: String
+        -startHour: int
+        -endHour: int
+        +overlapsWith(other: TimeSlot) boolean
+        +toString() String
+    }
+
+    class SpecialRequest {
+        -courseCode: String
+        -requestType: String
+        -details: String
+        -mandatory: boolean
+        -fixedSlot: TimeSlot
+        -fixedDuration: int
+        -requiredRoomId: String
+        +isMandatory() boolean
+        +getFixedSlot() TimeSlot
+        +getFixedDuration() int
+        +getRequiredRoomId() String
+    }
+
+    Main "1" --> "1" Scheduler : uses
+    Scheduler "1" --> "1" DataLoader : loads with
+    Scheduler "1" --> "1" Timetable : manages
+    Scheduler "1" --> "*" Course : schedules
+    Scheduler "1" --> "*" Instructor : tracks
+    Scheduler "1" --> "*" Room : allocates
+    Scheduler "1" --> "*" SpecialRequest : applies
+    Course "1" *-- "1..2" Session : consists of
+    Instructor "1" <-- "*" Course : taught by
+    Session "*" --> "0..1" Room : placed in
+    Session "*" --> "0..1" TimeSlot : assigned to
+    Timetable "1" o-- "*" Session : holds
+    Instructor "1" --> "*" TimeSlot : unavailable
+    Room "1" --> "*" TimeSlot : unavailable
+    SpecialRequest "*" --> "0..1" TimeSlot : fixed slot
