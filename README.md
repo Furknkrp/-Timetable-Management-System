@@ -64,12 +64,13 @@ Generated files are saved in `output/`: timetables, unscheduled sessions report,
 | Code v4 | code-v4 | 02.12.2026 | Weekly timetable grid, unscheduled report and soft constraints |
 | Code v5 | code-v5 | 10.12.2026 | Manual timetable modification, extra checks and algorithm improvements |
 | Code v6 | code-v6 | 21.12.2026 | Classroom request emails, file export and manual testing |
+| Final | final | 27.12.2026 | Final SRS, SDD with diagrams, test results and demo video |
 
 ## Known Limitations
 - The First-Fit algorithm does not backtrack or swap already scheduled courses.
 
 ## Documents
-- SRS: docs/requirements/
-- SDD: docs/design/
+- SRS: docs/requirements/SRS-final.pdf
+- SDD: docs/design/SDD-final.pdf
 - Test results: docs/testing/Test-Results.pdf
-- Checkpoint 1: docs/checkpoints/
+- Demo video: https://drive.google.com/file/d/1szXE3qjY4ipm-rWE0F3l0sz1SZj4qhQs/view?usp=sharing
